@@ -27,6 +27,9 @@ public:
 
     void adicionarTema(int id, std::string nome, std::string tipo);
     Tema* buscarTema(int id);
+
+    int getQtdUsuarios();
+    int getQtdTemas();
 };
 
 #endif

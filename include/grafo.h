@@ -26,6 +26,8 @@ public:
 
     void converterParaMatriz();
     void converterParaLista();
+
+    void removerAresta(int u, int v);
 };
 
 #endif

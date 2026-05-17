@@ -72,3 +72,11 @@ Tema* Dicionario::buscarTema(int id) {
     }
     return nullptr;
 }
+
+int Dicionario::getQtdUsuarios() {
+    return this->qtd_usuarios;
+}
+
+int Dicionario::getQtdTemas() {
+    return this->qtd_temas;
+}

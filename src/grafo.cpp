@@ -78,6 +78,14 @@ bool Grafo::existeAresta(int u, int v) {
     }
 }
 
+void Grafo::removerAresta(int u, int v) {
+    if (usa_matriz) {
+        matriz_adj[u][v] = 0;
+    } else {
+        lista_adj[u]->remover(v);
+    }
+}
+
 //conersões
 void Grafo::converterParaMatriz() {
     if (usa_matriz) return; 

@@ -19,6 +19,8 @@ public:
     
     No* getPrimeiro(); //retorna o primeiro nó válido
     int getTamanho();
+
+    void remover(int id);
 };
 
 #endif

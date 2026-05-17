@@ -47,6 +47,25 @@ No* Lista::getPrimeiro() {
     return primeiro->prox; 
 }
 
+void Lista::remover(int id) {
+    No* ant = primeiro;
+    No* atual = primeiro->prox;
+    while (atual != nullptr) {
+        if (atual->id_destino == id) {
+            ant->prox = atual->prox;
+            if (atual == ultimo) {
+                ultimo = ant;
+            }
+            delete atual;
+            tamanho--;
+            return; 
+        }
+        ant = atual;
+        atual = atual->prox;
+    }
+}
+
 int Lista::getTamanho() {
     return tamanho;
 }
+
