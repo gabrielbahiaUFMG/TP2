@@ -154,7 +154,64 @@ int main() {
             Tema* t = dict.buscarTema(id_t);
             std::cout << "F " << t->getNome() << " " << pop << std::endl;
         }
+        else if (tipo == "LT") {
+            int id_u;
+            ss >> id_u;
+            Usuario* u = dict.buscarUsuario(id_u);
+            std::cout << "LT " << u->getNome();
+            
+            for (int i = 0; i < dict.getQtdTemas(); i++) {
+                if (grafoTemas.existeAresta(id_u, i)) {
+                    Tema* t = dict.buscarTema(i);
+                    std::cout << " " << t->getNome();
+                }
+            }
+            std::cout << std::endl;
+        }
+        else if (tipo == "LC") {
+            int id_u;
+            ss >> id_u;
+            Usuario* u = dict.buscarUsuario(id_u);
+            std::cout << "LC " << u->getNome();
+            
+            for (int i = 0; i < dict.getQtdUsuarios(); i++) {
+                if (grafoSocial.existeAresta(i, id_u)) {
+                    Usuario* seguidor = dict.buscarUsuario(i);
+                    std::cout << " " << seguidor->getNome();
+                }
+            }
+            std::cout << std::endl;
+        }
+        else if (tipo == "LS") {
+            int id_u;
+            ss >> id_u;
+            Usuario* u = dict.buscarUsuario(id_u);
+            std::cout << "LS " << u->getNome();
+            
+            for (int i = 0; i < dict.getQtdUsuarios(); i++) {
+                if (grafoSocial.existeAresta(id_u, i)) {
+                    Usuario* seguido = dict.buscarUsuario(i);
+                    std::cout << " " << seguido->getNome();
+                }
+            }
+            std::cout << std::endl;
+        }
+        else if (tipo == "LA") {
+            int id_u;
+            ss >> id_u;
+            Usuario* u = dict.buscarUsuario(id_u);
+            std::cout << "LA " << u->getNome();
+            
+            for (int i = 0; i < dict.getQtdUsuarios(); i++) {
+                if (grafoSocial.existeAresta(id_u, i) && grafoSocial.existeAresta(i, id_u)) {
+                    Usuario* amigo = dict.buscarUsuario(i);
+                    std::cout << " " << amigo->getNome();
+                }
+            }
+            std::cout << std::endl;
+        }
     }
-
+        
     return 0;
+
 }
