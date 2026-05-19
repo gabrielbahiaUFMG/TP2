@@ -210,6 +210,117 @@ int main() {
             }
             std::cout << std::endl;
         }
+        //ponto extra
+        else if (tipo == "P") {
+            int id_u, topk;
+            double peso_prox, peso_afin;
+            ss >> id_u >> topk >> peso_prox >> peso_afin;
+
+            int num_usuarios = dict.getQtdUsuarios();
+            int num_temas = dict.getQtdTemas();
+
+            //calcular as distâncias do grafo social
+            int* dist = new int[num_usuarios];
+            for (int i = 0; i < num_usuarios; i++) dist[i] = -1; // 
+            
+            int* fila = new int[num_usuarios];
+            int inicio = 0, fim = 0;
+
+            dist[id_u] = 0;
+            fila[fim++] = id_u; 
+
+            while (inicio < fim) {
+                int atual = fila[inicio++]; 
+                for (int vizinho = 0; vizinho < num_usuarios; vizinho++) {
+                    if (grafoSocial.existeAresta(atual, vizinho) && dist[vizinho] == -1) {
+                        dist[vizinho] = dist[atual] + 1;
+                        fila[fim++] = vizinho;
+                    }
+                }
+            }
+
+            //coletar os candidatos válidos e calcular os scores
+            int* validos_id = new int[num_usuarios];
+            double* validos_score = new double[num_usuarios];
+            int qtd_validos = 0;
+
+            for (int v = 0; v < num_usuarios; v++) {
+                if (v == id_u) continue; //não pode ser ele mesmo
+                if (grafoSocial.existeAresta(id_u, v)) continue; //não pode ser alguém que ele já segue
+
+                //calcula proximidade
+                double prox = 0.0;
+                if (dist[v] > 0) {
+                    prox = 2.0 / dist[v];
+                }
+
+                //calcula afinidade (interseção / união dos temas)
+                int intersec = 0;
+                int uniao = 0;
+                for (int t = 0; t < num_temas; t++) {
+                    bool tem_u = grafoTemas.existeAresta(id_u, t);
+                    bool tem_v = grafoTemas.existeAresta(v, t);
+                    
+                    if (tem_u && tem_v) intersec++;
+                    if (tem_u || tem_v) uniao++;
+                }
+                double afin = (uniao == 0) ? 0.0 : (double)intersec / uniao;
+
+                //nota final
+                double score = (peso_prox * prox) + (peso_afin * afin);
+                
+                validos_id[qtd_validos] = v;
+                validos_score[qtd_validos] = score;
+                qtd_validos++;
+            }
+
+            //ordenação (bubble Sort)
+            for (int i = 0; i < qtd_validos - 1; i++) {
+                for (int j = 0; j < qtd_validos - i - 1; j++) {
+                    bool troca = false;
+                    
+                    //pega o valor absoluto da diferença entre as notas
+                    double diferenca = validos_score[j] - validos_score[j+1];
+                    if (diferenca < 0) diferenca = -diferenca;
+                    
+                    if (diferenca < 0.00001) {
+                        if (validos_id[j] > validos_id[j+1]) {
+                            troca = true;
+                        }
+                    } 
+                    else if (validos_score[j] < validos_score[j+1]) {
+                        troca = true;
+                    }
+                    
+                    if (troca) {
+                        //troca o score
+                        double temp_score = validos_score[j];
+                        validos_score[j] = validos_score[j+1];
+                        validos_score[j+1] = temp_score;
+                        //troca o ID correspondente
+                        int temp_id = validos_id[j];
+                        validos_id[j] = validos_id[j+1];
+                        validos_id[j+1] = temp_id;
+                    }
+                }
+            }
+
+            // imprimir o resultado
+            Usuario* user_u = dict.buscarUsuario(id_u);
+            std::cout << "P " << user_u->getNome();
+            
+            int limite = (topk < qtd_validos) ? topk : qtd_validos;
+            for (int i = 0; i < limite; i++) {
+                Usuario* recomendado = dict.buscarUsuario(validos_id[i]);
+                std::cout << " " << recomendado->getNome();
+            }
+            std::cout << std::endl;
+
+            delete[] dist;
+            delete[] fila;
+            delete[] validos_id;
+            delete[] validos_score;
+        }
     }
         
     return 0;
