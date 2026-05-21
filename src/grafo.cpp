@@ -120,3 +120,24 @@ void Grafo::converterParaLista() {
     liberarMatriz(); 
     usa_matriz = false;
 }
+
+//método para retornar os vizinhos de um vértice
+Lista* Grafo::getListaAdjacencia(int u) {
+    if (!usa_matriz) {
+        //se já for lista, apenas retorna o ponteiro direto
+        return lista_adj[u];
+    } else {
+        //se for matriz, precisa construir uma lista temporária 
+        Lista* vizinhos_temp = new Lista();
+        for (int v = 0; v < num_destinos; v++) {
+            if (matriz_adj[u][v] == 1) {
+                vizinhos_temp->inserir(v);
+            }
+        }
+        return vizinhos_temp;
+    }
+}
+
+bool Grafo::isMatriz() {
+    return usa_matriz;
+}

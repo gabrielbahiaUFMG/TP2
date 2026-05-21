@@ -32,10 +32,9 @@ public:
     }
 };
 
-// =========================================================
-// INÍCIO DO MERGE SORT (Substituto do Bubble Sort)
-// =========================================================
-
+// ==========================================
+// INÍCIO DO MERGE SORT
+// ==========================================
 void merge(int* validos_id, double* validos_score, int esq, int meio, int dir) {
     int n1 = meio - esq + 1;
     int n2 = dir - meio;
@@ -58,7 +57,7 @@ void merge(int* validos_id, double* validos_score, int esq, int meio, int dir) {
 
     while (i < n1 && j < n2) {
         double diff = score_esq[i] - score_dir[j];
-        if (diff < 0) diff = -diff; // Valor absoluto da diferença
+        if (diff < 0) diff = -diff; //valor absoluto da diferença
         
         // Regra de empate
         if (diff < 0.00001) {
@@ -72,7 +71,7 @@ void merge(int* validos_id, double* validos_score, int esq, int meio, int dir) {
                 j++;
             }
         } 
-        // Ordem decrescente de nota
+        // ordem decrescente de nota
         else if (score_esq[i] > score_dir[j]) {
             validos_id[k] = id_esq[i];
             validos_score[k] = score_esq[i];
@@ -112,10 +111,9 @@ void mergeSort(int* validos_id, double* validos_score, int esq, int dir) {
     mergeSort(validos_id, validos_score, meio + 1, dir);
     merge(validos_id, validos_score, esq, meio, dir);
 }
-
-// =========================================================
+// ==========================================
 // FIM DO MERGE SORT
-// =========================================================
+// ==========================================
 
 int main() {
     ListaComandos linhas;
@@ -301,7 +299,6 @@ int main() {
             ss >> id_u >> topk >> peso_prox >> peso_afin;
 
             int num_usuarios = dict.getQtdUsuarios();
-            int num_temas = dict.getQtdTemas();
 
             int* dist = new int[num_usuarios];
             for (int i = 0; i < num_usuarios; i++) dist[i] = -1; 
@@ -312,48 +309,86 @@ int main() {
             dist[id_u] = 0;
             fila[fim++] = id_u; 
 
+            // ==================================
+            // NOVO BFS OTIMIZADO
+            // ==================================
             while (inicio < fim) {
                 int atual = fila[inicio++]; 
-                for (int vizinho = 0; vizinho < num_usuarios; vizinho++) {
-                    if (grafoSocial.existeAresta(atual, vizinho) && dist[vizinho] == -1) {
+                Lista* vizinhos = grafoSocial.getListaAdjacencia(atual);
+                No* no_viz = vizinhos->getPrimeiro();
+                
+                while (no_viz != nullptr) {
+                    int vizinho = no_viz->id_destino;
+                    if (dist[vizinho] == -1) {
                         dist[vizinho] = dist[atual] + 1;
                         fila[fim++] = vizinho;
                     }
+                    no_viz = no_viz->prox;
                 }
+                if (grafoSocial.isMatriz()) delete vizinhos; // Evita vazamento no Valgrind
             }
 
             int* validos_id = new int[num_usuarios];
             double* validos_score = new double[num_usuarios];
-            int qtd_validos = 0;
+            int qtd_validos = 0; // DECLARADO CORRETAMENTE AQUI
 
+            // Pega a lista de temas do usuário principal UMA ÚNICA VEZ
+            Lista* temas_u = grafoTemas.getListaAdjacencia(id_u);
+
+            // ==================================
+            // NOVO CÁLCULO DE AFINIDADE OTIMIZADO
+            // ==================================
             for (int v = 0; v < num_usuarios; v++) {
                 if (v == id_u) continue; 
                 if (grafoSocial.existeAresta(id_u, v)) continue; 
 
+                // 1. Calcula proximidade
                 double prox = 0.0;
                 if (dist[v] > 0) {
                     prox = 2.0 / dist[v];
                 }
 
+                // 2. Calcula afinidade usando a Teoria de Conjuntos Eficiente
                 int intersec = 0;
-                int uniao = 0;
-                for (int t = 0; t < num_temas; t++) {
-                    bool tem_u = grafoTemas.existeAresta(id_u, t);
-                    bool tem_v = grafoTemas.existeAresta(v, t);
-                    
-                    if (tem_u && tem_v) intersec++;
-                    if (tem_u || tem_v) uniao++;
+                int qtd_u = 0;
+                
+                No* no_tu = temas_u->getPrimeiro();
+                while (no_tu != nullptr) {
+                    qtd_u++;
+                    // Verifica se o usuário 'v' também tem esse tema específico
+                    if (grafoTemas.existeAresta(v, no_tu->id_destino)) {
+                        intersec++;
+                    }
+                    no_tu = no_tu->prox;
                 }
+
+                // Descobre quantos temas o usuário 'v' tem para calcular a união
+                int qtd_v = 0;
+                Lista* temas_v = grafoTemas.getListaAdjacencia(v);
+                No* no_tv = temas_v->getPrimeiro();
+                while (no_tv != nullptr) {
+                    qtd_v++;
+                    no_tv = no_tv->prox;
+                }
+                if (grafoTemas.isMatriz()) delete temas_v; // Limpeza!
+
+                // Teoria de Conjuntos: União = |U| + |V| - Interseção
+                int uniao = qtd_u + qtd_v - intersec;
                 double afin = (uniao == 0) ? 0.0 : (double)intersec / uniao;
 
+                // 3. Nota final
                 double score = (peso_prox * prox) + (peso_afin * afin);
                 
                 validos_id[qtd_validos] = v;
                 validos_score[qtd_validos] = score;
                 qtd_validos++;
             }
+            
+            if (grafoTemas.isMatriz()) delete temas_u; // Limpeza do usuário principal!
 
-            // O Merge Sort foi injetado exatamente aqui
+            // ==================================
+            // EXECUTA O MERGE SORT
+            // ==================================
             if (qtd_validos > 0) {
                 mergeSort(validos_id, validos_score, 0, qtd_validos - 1);
             }

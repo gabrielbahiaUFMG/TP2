@@ -28,6 +28,10 @@ public:
     void converterParaLista();
 
     void removerAresta(int u, int v);
+
+    Lista* getListaAdjacencia(int u);
+
+    bool isMatriz();
 };
 
 #endif
