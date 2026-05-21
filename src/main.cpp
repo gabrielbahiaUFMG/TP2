@@ -18,7 +18,7 @@ public:
     ~ListaComandos() {
         delete[] comandos;
     }
-    void adicionar(std::string linha) {
+    void adicionar(std::string linha) { 
         if (quantidade == capacidade) {
             capacidade *= 2;
             std::string* novo = new std::string[capacidade];
