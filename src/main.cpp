@@ -32,6 +32,91 @@ public:
     }
 };
 
+// =========================================================
+// INÍCIO DO MERGE SORT (Substituto do Bubble Sort)
+// =========================================================
+
+void merge(int* validos_id, double* validos_score, int esq, int meio, int dir) {
+    int n1 = meio - esq + 1;
+    int n2 = dir - meio;
+
+    int* id_esq = new int[n1];
+    double* score_esq = new double[n1];
+    int* id_dir = new int[n2];
+    double* score_dir = new double[n2];
+
+    for (int i = 0; i < n1; i++) {
+        id_esq[i] = validos_id[esq + i];
+        score_esq[i] = validos_score[esq + i];
+    }
+    for (int j = 0; j < n2; j++) {
+        id_dir[j] = validos_id[meio + 1 + j];
+        score_dir[j] = validos_score[meio + 1 + j];
+    }
+
+    int i = 0, j = 0, k = esq;
+
+    while (i < n1 && j < n2) {
+        double diff = score_esq[i] - score_dir[j];
+        if (diff < 0) diff = -diff; // Valor absoluto da diferença
+        
+        // Regra de empate
+        if (diff < 0.00001) {
+            if (id_esq[i] < id_dir[j]) {
+                validos_id[k] = id_esq[i];
+                validos_score[k] = score_esq[i];
+                i++;
+            } else {
+                validos_id[k] = id_dir[j];
+                validos_score[k] = score_dir[j];
+                j++;
+            }
+        } 
+        // Ordem decrescente de nota
+        else if (score_esq[i] > score_dir[j]) {
+            validos_id[k] = id_esq[i];
+            validos_score[k] = score_esq[i];
+            i++;
+        } else {
+            validos_id[k] = id_dir[j];
+            validos_score[k] = score_dir[j];
+            j++;
+        }
+        k++;
+    }
+
+    while (i < n1) {
+        validos_id[k] = id_esq[i];
+        validos_score[k] = score_esq[i];
+        i++;
+        k++;
+    }
+
+    while (j < n2) {
+        validos_id[k] = id_dir[j];
+        validos_score[k] = score_dir[j];
+        j++;
+        k++;
+    }
+
+    delete[] id_esq;
+    delete[] score_esq;
+    delete[] id_dir;
+    delete[] score_dir;
+}
+
+void mergeSort(int* validos_id, double* validos_score, int esq, int dir) {
+    if (esq >= dir) return;
+    int meio = esq + (dir - esq) / 2;
+    mergeSort(validos_id, validos_score, esq, meio);
+    mergeSort(validos_id, validos_score, meio + 1, dir);
+    merge(validos_id, validos_score, esq, meio, dir);
+}
+
+// =========================================================
+// FIM DO MERGE SORT
+// =========================================================
+
 int main() {
     ListaComandos linhas;
     std::string linha;
@@ -210,7 +295,6 @@ int main() {
             }
             std::cout << std::endl;
         }
-        //ponto extra
         else if (tipo == "P") {
             int id_u, topk;
             double peso_prox, peso_afin;
@@ -219,9 +303,8 @@ int main() {
             int num_usuarios = dict.getQtdUsuarios();
             int num_temas = dict.getQtdTemas();
 
-            //calcular as distâncias do grafo social
             int* dist = new int[num_usuarios];
-            for (int i = 0; i < num_usuarios; i++) dist[i] = -1; // 
+            for (int i = 0; i < num_usuarios; i++) dist[i] = -1; 
             
             int* fila = new int[num_usuarios];
             int inicio = 0, fim = 0;
@@ -239,22 +322,19 @@ int main() {
                 }
             }
 
-            //coletar os candidatos válidos e calcular os scores
             int* validos_id = new int[num_usuarios];
             double* validos_score = new double[num_usuarios];
             int qtd_validos = 0;
 
             for (int v = 0; v < num_usuarios; v++) {
-                if (v == id_u) continue; //não pode ser ele mesmo
-                if (grafoSocial.existeAresta(id_u, v)) continue; //não pode ser alguém que ele já segue
+                if (v == id_u) continue; 
+                if (grafoSocial.existeAresta(id_u, v)) continue; 
 
-                //calcula proximidade
                 double prox = 0.0;
                 if (dist[v] > 0) {
                     prox = 2.0 / dist[v];
                 }
 
-                //calcula afinidade (interseção / união dos temas)
                 int intersec = 0;
                 int uniao = 0;
                 for (int t = 0; t < num_temas; t++) {
@@ -266,7 +346,6 @@ int main() {
                 }
                 double afin = (uniao == 0) ? 0.0 : (double)intersec / uniao;
 
-                //nota final
                 double score = (peso_prox * prox) + (peso_afin * afin);
                 
                 validos_id[qtd_validos] = v;
@@ -274,38 +353,11 @@ int main() {
                 qtd_validos++;
             }
 
-            //ordenação (bubble Sort)
-            for (int i = 0; i < qtd_validos - 1; i++) {
-                for (int j = 0; j < qtd_validos - i - 1; j++) {
-                    bool troca = false;
-                    
-                    //pega o valor absoluto da diferença entre as notas
-                    double diferenca = validos_score[j] - validos_score[j+1];
-                    if (diferenca < 0) diferenca = -diferenca;
-                    
-                    if (diferenca < 0.00001) {
-                        if (validos_id[j] > validos_id[j+1]) {
-                            troca = true;
-                        }
-                    } 
-                    else if (validos_score[j] < validos_score[j+1]) {
-                        troca = true;
-                    }
-                    
-                    if (troca) {
-                        //troca o score
-                        double temp_score = validos_score[j];
-                        validos_score[j] = validos_score[j+1];
-                        validos_score[j+1] = temp_score;
-                        //troca o ID correspondente
-                        int temp_id = validos_id[j];
-                        validos_id[j] = validos_id[j+1];
-                        validos_id[j+1] = temp_id;
-                    }
-                }
+            // O Merge Sort foi injetado exatamente aqui
+            if (qtd_validos > 0) {
+                mergeSort(validos_id, validos_score, 0, qtd_validos - 1);
             }
 
-            // imprimir o resultado
             Usuario* user_u = dict.buscarUsuario(id_u);
             std::cout << "P " << user_u->getNome();
             
@@ -324,5 +376,4 @@ int main() {
     }
         
     return 0;
-
 }
