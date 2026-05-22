@@ -1,6 +1,6 @@
 #include "../include/usuario.h"
 
-// Construtor vazio 
+//construtor vazio 
 Usuario::Usuario() {
     this->id = -1;
     this->nome = "";

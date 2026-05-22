@@ -1,6 +1,6 @@
 #include "../include/tema.h"
 
-// Construtor vazio
+//construtor vazio
 Tema::Tema() {
     this->id = -1;
     this->nome = "";

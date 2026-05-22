@@ -24,7 +24,6 @@ Grafo::~Grafo() {
 void Grafo::alocarMatriz() {
     matriz_adj = new int*[num_origens];
     for (int i = 0; i < num_origens; i++) {
-        // Cria cada coluna
         matriz_adj[i] = new int[num_destinos];
         for (int j = 0; j < num_destinos; j++) {
             matriz_adj[i][j] = 0; 

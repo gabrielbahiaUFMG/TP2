@@ -4,6 +4,7 @@
 #include "../include/dicionario.h"
 #include "../include/grafo.h"
 
+//vetor dinamico para armazenar a entrada
 class ListaComandos {
 public:
     std::string* comandos;
@@ -32,9 +33,7 @@ public:
     }
 };
 
-// ==========================================
-// INÍCIO DO MERGE SORT
-// ==========================================
+//mescla do merge sort com desempate  por id
 void merge(int* validos_id, double* validos_score, int esq, int meio, int dir) {
     int n1 = meio - esq + 1;
     int n2 = dir - meio;
@@ -57,9 +56,9 @@ void merge(int* validos_id, double* validos_score, int esq, int meio, int dir) {
 
     while (i < n1 && j < n2) {
         double diff = score_esq[i] - score_dir[j];
-        if (diff < 0) diff = -diff; //valor absoluto da diferença
+        if (diff < 0) diff = -diff; //valor absoluto
         
-        // Regra de empate
+        //regra de empate
         if (diff < 0.00001) {
             if (id_esq[i] < id_dir[j]) {
                 validos_id[k] = id_esq[i];
@@ -71,7 +70,7 @@ void merge(int* validos_id, double* validos_score, int esq, int meio, int dir) {
                 j++;
             }
         } 
-        // ordem decrescente de nota
+        //ordem decrescente de nota
         else if (score_esq[i] > score_dir[j]) {
             validos_id[k] = id_esq[i];
             validos_score[k] = score_esq[i];
@@ -104,6 +103,7 @@ void merge(int* validos_id, double* validos_score, int esq, int meio, int dir) {
     delete[] score_dir;
 }
 
+//divisao recursiva do merge sort 
 void mergeSort(int* validos_id, double* validos_score, int esq, int dir) {
     if (esq >= dir) return;
     int meio = esq + (dir - esq) / 2;
@@ -111,9 +111,6 @@ void mergeSort(int* validos_id, double* validos_score, int esq, int dir) {
     mergeSort(validos_id, validos_score, meio + 1, dir);
     merge(validos_id, validos_score, esq, meio, dir);
 }
-// ==========================================
-// FIM DO MERGE SORT
-// ==========================================
 
 int main() {
     ListaComandos linhas;
@@ -122,6 +119,7 @@ int main() {
     int total_usuarios = 0;
     int total_temas = 0;
 
+    //leitura para descobrir o tamanho dos grafos antes de alocar
     while (std::getline(std::cin, linha)) {
         if (linha.empty() || linha[0] == '\r') continue;
         
@@ -133,6 +131,7 @@ int main() {
 
     Dicionario dict;
     bool inicia_matriz = false; 
+    
     if (linhas.quantidade > 0 && linhas.comandos[0] == "A M") {
         inicia_matriz = true;
     }
@@ -149,6 +148,7 @@ int main() {
         if (tipo == "A") {
             std::string modo;
             ss >> modo;
+            //conversao de estrutura em tempo de execucao
             if (modo == "M") {
                 grafoSocial.converterParaMatriz();
                 grafoTemas.converterParaMatriz();
@@ -309,9 +309,7 @@ int main() {
             dist[id_u] = 0;
             fila[fim++] = id_u; 
 
-            // ==================================
-            // NOVO BFS OTIMIZADO
-            // ==================================
+            //bfs iterando direto na lista de adjacencia
             while (inicio < fim) {
                 int atual = fila[inicio++]; 
                 Lista* vizinhos = grafoSocial.getListaAdjacencia(atual);
@@ -325,44 +323,39 @@ int main() {
                     }
                     no_viz = no_viz->prox;
                 }
-                if (grafoSocial.isMatriz()) delete vizinhos; // Evita vazamento no Valgrind
+                if (grafoSocial.isMatriz()) delete vizinhos; //evita memory leak
             }
 
             int* validos_id = new int[num_usuarios];
             double* validos_score = new double[num_usuarios];
-            int qtd_validos = 0; // DECLARADO CORRETAMENTE AQUI
+            int qtd_validos = 0; 
 
-            // Pega a lista de temas do usuário principal UMA ÚNICA VEZ
             Lista* temas_u = grafoTemas.getListaAdjacencia(id_u);
 
-            // ==================================
-            // NOVO CÁLCULO DE AFINIDADE OTIMIZADO
-            // ==================================
+            //calculo de afinidade via teoria de conjuntos
             for (int v = 0; v < num_usuarios; v++) {
                 if (v == id_u) continue; 
                 if (grafoSocial.existeAresta(id_u, v)) continue; 
 
-                // 1. Calcula proximidade
+                //proximidade
                 double prox = 0.0;
                 if (dist[v] > 0) {
                     prox = 2.0 / dist[v];
                 }
 
-                // 2. Calcula afinidade usando a Teoria de Conjuntos Eficiente
+                //afinidade
                 int intersec = 0;
                 int qtd_u = 0;
                 
                 No* no_tu = temas_u->getPrimeiro();
                 while (no_tu != nullptr) {
                     qtd_u++;
-                    // Verifica se o usuário 'v' também tem esse tema específico
                     if (grafoTemas.existeAresta(v, no_tu->id_destino)) {
                         intersec++;
                     }
                     no_tu = no_tu->prox;
                 }
 
-                // Descobre quantos temas o usuário 'v' tem para calcular a união
                 int qtd_v = 0;
                 Lista* temas_v = grafoTemas.getListaAdjacencia(v);
                 No* no_tv = temas_v->getPrimeiro();
@@ -370,13 +363,13 @@ int main() {
                     qtd_v++;
                     no_tv = no_tv->prox;
                 }
-                if (grafoTemas.isMatriz()) delete temas_v; // Limpeza!
+                if (grafoTemas.isMatriz()) delete temas_v;
 
-                // Teoria de Conjuntos: União = |U| + |V| - Interseção
+                //uniao = |u| + |v| - intersecao
                 int uniao = qtd_u + qtd_v - intersec;
                 double afin = (uniao == 0) ? 0.0 : (double)intersec / uniao;
 
-                // 3. Nota final
+                //nota final
                 double score = (peso_prox * prox) + (peso_afin * afin);
                 
                 validos_id[qtd_validos] = v;
@@ -384,11 +377,8 @@ int main() {
                 qtd_validos++;
             }
             
-            if (grafoTemas.isMatriz()) delete temas_u; // Limpeza do usuário principal!
+            if (grafoTemas.isMatriz()) delete temas_u;
 
-            // ==================================
-            // EXECUTA O MERGE SORT
-            // ==================================
             if (qtd_validos > 0) {
                 mergeSort(validos_id, validos_score, 0, qtd_validos - 1);
             }
@@ -403,6 +393,7 @@ int main() {
             }
             std::cout << std::endl;
 
+            //limpeza final de memoria
             delete[] dist;
             delete[] fila;
             delete[] validos_id;
